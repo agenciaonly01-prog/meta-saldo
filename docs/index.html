@@ -3,64 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contas Meta - saldo e status</title>
+<title>Painel Meta · saldo e status</title>
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; background: #f4f5f7; color: #212529; }
-  header { background: #343a40; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
-  main { padding: 20px; }
-  .card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
-  input { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
-  button { padding: 8px 14px; border: 0; border-radius: 6px; background: #0d6efd; color: #fff; cursor: pointer; }
-  button.secondary { background: #6c757d; }
-  .resumo span { display: inline-block; padding: 6px 10px; border-radius: 6px; margin: 4px 6px 4px 0; font-size: 13px; }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
-  th, td { border-bottom: 1px solid #dee2e6; padding: 7px 8px; text-align: left; }
-  th { background: #343a40; color: #fff; position: sticky; top: 0; }
-  .STATUS_RUIM, .SEM_SALDO, .CRITICO { background: #f8d7da; }
-  .SEM_PAGAMENTO, .ATENCAO { background: #fff3cd; }
-  .SEM_GASTO_7D, .POS_PAGO { background: #e2e3e5; }
-  .OK { background: #d1e7dd; }
-  .erro { color: #b02a37; }
-  .hidden { display: none; }
+  :root {
+    --bg: #f3f5f9; --card: #ffffff; --texto: #1f2937; --suave: #6b7280;
+    --borda: #e5e7eb; --azul: #2563eb; --azul-escuro: #1e3a8a;
+    --verde: #16a34a; --amarelo: #d97706; --vermelho: #dc2626; --cinza: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--texto); }
+  header { background: linear-gradient(120deg, var(--azul-escuro), var(--azul)); color: #fff; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  header .sub { font-size: 12px; opacity: .85; }
+  .btn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: 13px; cursor: pointer; background: #fff; color: var(--azul-escuro); font-weight: 600; text-decoration: none; display: inline-block; }
+  .btn.ghost { background: rgba(255,255,255,.15); color: #fff; }
+  .btn:hover { filter: brightness(.96); }
+  main { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .card { background: var(--card); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); padding: 16px; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi small { color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .kpi strong { display: block; font-size: 22px; margin-top: 4px; }
+  .kpi.alerta strong { color: var(--vermelho); }
+  .kpi.bom strong { color: var(--verde); }
+  .controles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .periodo { display: inline-flex; background: #e9edf5; border-radius: 10px; padding: 4px; gap: 4px; flex-wrap: wrap; }
+  .periodo button { border: 0; background: transparent; padding: 7px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--texto); }
+  .periodo button.ativo { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); font-weight: 600; color: var(--azul); }
+  .datas { display: none; gap: 6px; align-items: center; font-size: 13px; }
+  .datas.visivel { display: inline-flex; }
+  input[type=date], input[type=search], input[type=email], input[type=password] { padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; font-size: 13px; background: #fff; }
+  input[type=search] { min-width: 220px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--borda); background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; color: var(--texto); }
+  .chip.ativo { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .b-vermelho { background: #fde2e2; color: #991b1b; }
+  .b-amarelo { background: #fef3c7; color: #92400e; }
+  .b-verde { background: #dcfce7; color: #166534; }
+  .b-cinza { background: #e5e7eb; color: #374151; }
+  .tabela-wrap { overflow: auto; max-height: 68vh; border-radius: 12px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; background: #fff; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: #f9fafb; color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; z-index: 1; cursor: pointer; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.conta small { display: block; color: var(--suave); font-size: 11px; }
+  tr.linha-vermelha td:first-child { box-shadow: inset 4px 0 0 var(--vermelho); }
+  tr.linha-amarela td:first-child { box-shadow: inset 4px 0 0 var(--amarelo); }
+  tr.linha-verde td:first-child { box-shadow: inset 4px 0 0 var(--verde); }
+  tr:hover td { background: #f8fafc; }
+  .rodape { color: var(--suave); font-size: 12px; margin-top: 10px; }
+  .vazio { padding: 30px; text-align: center; color: var(--suave); }
+  #login { max-width: 380px; margin: 60px auto; }
+  #login h2 { margin: 0 0 12px; font-size: 18px; }
+  #login input { width: 100%; margin-bottom: 8px; }
+  #login .btn-primario { width: 100%; background: var(--azul); color: #fff; }
+  #login .btn-google { width: 100%; background: #fff; color: var(--texto); border: 1px solid var(--borda); }
+  .erro { color: var(--vermelho); font-size: 13px; min-height: 18px; }
+  .ou { text-align: center; color: var(--suave); font-size: 12px; margin: 10px 0; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
+
 <header>
-  <strong>Contas Meta: saldo e status</strong>
-  <button id="sair" class="secondary hidden">Sair</button>
+  <div>
+    <h1>Painel Meta · saldo e status das contas</h1>
+    <div class="sub" id="atualizado">Carregando…</div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a class="btn" id="btn-atualizar" target="_blank" rel="noopener"
+       href="https://github.com/agenciaonly01-prog/meta-saldo/actions/workflows/coleta.yml">Atualizar dados agora</a>
+    <button class="btn ghost hidden" id="sair">Sair</button>
+  </div>
 </header>
+
 <main>
-  <div id="login" class="card hidden" style="max-width: 360px;">
-    <h3>Entrar</h3>
+  <!-- Login -->
+  <section id="login" class="card hidden">
+    <h2>Entrar</h2>
+    <button class="btn btn-google" id="entrar-google">Entrar com Google</button>
+    <div class="ou">ou</div>
     <input id="email" type="email" placeholder="E-mail" autocomplete="username">
     <input id="senha" type="password" placeholder="Senha" autocomplete="current-password">
-    <button id="entrar">Entrar</button>
-    <p style="text-align:center; color:#6c757d; margin:10px 0;">ou</p>
-    <button id="entrar-google" class="secondary" style="width:100%;">Entrar com Google</button>
+    <button class="btn btn-primario" id="entrar">Entrar</button>
     <p id="erro-login" class="erro"></p>
-  </div>
+  </section>
 
-  <div id="painel" class="hidden">
+  <!-- Painel -->
+  <section id="painel" class="hidden">
+    <div class="grid-cards">
+      <div class="card kpi"><small>Contas</small><strong id="k-contas">–</strong></div>
+      <div class="card kpi alerta"><small>Sem saldo / críticas</small><strong id="k-alerta">–</strong></div>
+      <div class="card kpi"><small>Gasto no período</small><strong id="k-gasto">–</strong></div>
+      <div class="card kpi"><small>Média por dia</small><strong id="k-media">–</strong></div>
+      <div class="card kpi bom"><small>Saldo das pré-pagas</small><strong id="k-saldo">–</strong></div>
+    </div>
+
     <div class="card">
-      <div id="atualizado">Carregando...</div>
-      <div class="resumo" id="resumo"></div>
+      <div class="controles">
+        <div class="periodo" id="periodo">
+          <button data-dias="7">7 dias</button>
+          <button data-dias="15" class="ativo">15 dias</button>
+          <button data-dias="30">30 dias</button>
+          <button data-dias="90">90 dias</button>
+          <button data-dias="personalizado">Datas</button>
+        </div>
+        <div class="datas" id="datas">
+          <input type="date" id="de"> até <input type="date" id="ate">
+          <button class="btn" style="color:var(--azul); background:#e9edf5;" id="aplicar-datas">Aplicar</button>
+        </div>
+        <input type="search" id="busca" placeholder="Buscar conta, negócio ou ID">
+        <button class="btn" style="color:var(--azul); background:#e9edf5;" id="exportar">Exportar CSV</button>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Situação</th><th>Conta</th><th>Negócio</th><th>Status Meta</th><th>Tipo</th>
+              <th class="num">Saldo R$</th><th class="num">Gasto no período</th>
+              <th class="num">Média/dia</th><th class="num">Dias restantes</th>
+            </tr>
+          </thead>
+          <tbody id="corpo"></tbody>
+        </table>
+        <div id="vazio" class="vazio hidden">Nenhuma conta neste filtro.</div>
+      </div>
+      <div class="rodape" id="rodape"></div>
     </div>
-    <div class="card" style="padding: 0; overflow-x: auto; max-height: 75vh;">
-      <table>
-        <thead>
-          <tr>
-            <th>Situação</th><th>Conta</th><th>Negócio</th><th>ID</th><th>Status Meta</th><th>Tipo</th>
-            <th>Saldo R$</th><th>Limite R$</th><th>Gasto 7d R$</th><th>Média/dia R$</th><th>Dias restantes</th>
-          </tr>
-        </thead>
-        <tbody id="corpo"></tbody>
-      </table>
-    </div>
-  </div>
+  </section>
 </main>
 
 <script type="module">
-  // 1) Preencha com os dados do seu projeto Firebase (Configurações do projeto > Seus apps > Web).
+  // Dados do projeto Firebase (apiKey e IDs de app web não são segredos).
   const firebaseConfig = {
     apiKey: "AIzaSyC5dHRz221dqjgM1J74vE9a0ywzP2ndVHs",
     authDomain: "meta-saldo.firebaseapp.com",
@@ -75,19 +152,135 @@
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
-
   const $ = (id) => document.getElementById(id);
+
   const ROTULOS = {
-    CRITICO: "Crítico", SEM_SALDO: "Sem saldo", STATUS_RUIM: "Status ruim",
-    SEM_PAGAMENTO: "Sem pagamento", ATENCAO: "Atenção", SEM_GASTO_7D: "Sem gasto 7d",
+    STATUS_RUIM: "Status ruim", SEM_SALDO: "Sem saldo", CRITICO: "Crítico",
+    SEM_PAGAMENTO: "Verificar pagamento", ATENCAO: "Atenção", SEM_GASTO_7D: "Sem gasto",
     POS_PAGO: "Pós-paga", OK: "OK"
   };
   const ORDEM = ["STATUS_RUIM", "SEM_SALDO", "CRITICO", "SEM_PAGAMENTO", "ATENCAO", "SEM_GASTO_7D", "POS_PAGO", "OK"];
+  const CRITICO_DIAS = 3, ATENCAO_DIAS = 7;
 
-  function escapar(texto) {
-    const d = document.createElement("div");
-    d.textContent = texto ?? "";
-    return d.innerHTML;
+  let contas = [];
+  let periodo = { dias: 15, de: null, ate: null };
+  let filtroSituacao = "TODAS";
+  let ordenacao = { campo: "situacao", asc: true };
+
+  const reais = (v) => v == null || isNaN(v) ? "–" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const escapar = (t) => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; };
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  // Intervalo de datas (YYYY-MM-DD) do período escolhido.
+  function intervalo() {
+    if (periodo.dias === "personalizado" && periodo.de && periodo.ate) {
+      return { de: periodo.de, ate: periodo.ate };
+    }
+    const fim = new Date(); fim.setDate(fim.getDate() - 1); // último dia fechado
+    const ini = new Date(fim); ini.setDate(ini.getDate() - (periodo.dias - 1));
+    return { de: iso(ini), ate: iso(fim) };
+  }
+
+  // Calcula gasto, média e dias restantes de cada conta no período escolhido.
+  function calcular() {
+    const { de, ate } = intervalo();
+    const diasNoPeriodo = Math.max(1, Math.round((new Date(ate) - new Date(de)) / 86400000) + 1);
+    return contas.map((c) => {
+      const diario = c.gastos_diarios || {};
+      let gasto = 0;
+      for (const [dia, valor] of Object.entries(diario)) {
+        if (dia >= de && dia <= ate) gasto += Number(valor) || 0;
+      }
+      const media = gasto / diasNoPeriodo;
+      const saldo = c.saldo_rs === "" || c.saldo_rs == null ? null : Number(c.saldo_rs);
+      const pre = c.tipo === "pré-paga";
+      let dias = null;
+      if (pre && saldo != null && media > 0) dias = saldo / media;
+
+      let situacao;
+      if (c.situacao === "STATUS_RUIM") situacao = "STATUS_RUIM";
+      else if (!pre) situacao = "POS_PAGO";
+      else if (saldo != null && saldo < 1) situacao = "SEM_SALDO";
+      else if (media <= 0) situacao = "SEM_GASTO_7D";
+      else if (dias != null && dias < CRITICO_DIAS) situacao = "CRITICO";
+      else if (dias != null && dias < ATENCAO_DIAS) situacao = "ATENCAO";
+      else if (c.situacao === "SEM_PAGAMENTO") situacao = "SEM_PAGAMENTO";
+      else situacao = "OK";
+
+      return { ...c, saldo, gasto, media, dias, situacao };
+    });
+  }
+
+  function badge(s) {
+    const cor = { STATUS_RUIM: "b-vermelho", SEM_SALDO: "b-vermelho", CRITICO: "b-vermelho",
+      SEM_PAGAMENTO: "b-amarelo", ATENCAO: "b-amarelo", SEM_GASTO_7D: "b-cinza",
+      POS_PAGO: "b-cinza", OK: "b-verde" }[s] || "b-cinza";
+    return `<span class="badge ${cor}">${ROTULOS[s] || s}</span>`;
+  }
+  function linhaCor(s) {
+    if (["STATUS_RUIM", "SEM_SALDO", "CRITICO"].includes(s)) return "linha-vermelha";
+    if (["SEM_PAGAMENTO", "ATENCAO"].includes(s)) return "linha-amarela";
+    if (s === "OK") return "linha-verde";
+    return "";
+  }
+
+  function desenhar() {
+    const lista = calcular();
+    const { de, ate } = intervalo();
+    const busca = $("busca").value.trim().toLowerCase();
+
+    // Chips de situação com contagem
+    const contagem = {};
+    lista.forEach((c) => contagem[c.situacao] = (contagem[c.situacao] || 0) + 1);
+    $("chips").innerHTML = [["TODAS", "Todas", lista.length]].concat(
+      ORDEM.filter((s) => contagem[s]).map((s) => [s, ROTULOS[s], contagem[s]])
+    ).map(([v, rotulo, n]) =>
+      `<button class="chip ${filtroSituacao === v ? "ativo" : ""}" data-sit="${v}">${rotulo} · ${n}</button>`
+    ).join("");
+
+    // Filtro + ordenação
+    let visiveis = lista.filter((c) =>
+      (filtroSituacao === "TODAS" || c.situacao === filtroSituacao) &&
+      (!busca || [c.conta, c.negocio, c.id_conta].join(" ").toLowerCase().includes(busca))
+    );
+    const chave = {
+      situacao: (c) => ORDEM.indexOf(c.situacao),
+      conta: (c) => (c.conta || "").toLowerCase(),
+      saldo: (c) => c.saldo ?? -1,
+      gasto: (c) => c.gasto,
+      media: (c) => c.media,
+      dias: (c) => c.dias ?? 1e9,
+    }[ordenacao.campo];
+    visiveis.sort((a, b) => {
+      const x = chave(a), y = chave(b);
+      const r = x < y ? -1 : x > y ? 1 : 0;
+      return ordenacao.asc ? r : -r;
+    });
+
+    $("corpo").innerHTML = visiveis.map((c) => `
+      <tr class="${linhaCor(c.situacao)}">
+        <td>${badge(c.situacao)}</td>
+        <td class="conta">${escapar(c.conta)}<small>${escapar(c.id_conta)}</small></td>
+        <td>${escapar(c.negocio)}</td>
+        <td>${escapar(c.status_meta)}</td>
+        <td>${escapar(c.tipo)}</td>
+        <td class="num">${c.tipo === "pré-paga" ? reais(c.saldo) : "–"}</td>
+        <td class="num">${reais(c.gasto)}</td>
+        <td class="num">${reais(c.media)}</td>
+        <td class="num">${c.dias == null ? "–" : c.dias.toFixed(1) + " d"}</td>
+      </tr>`).join("");
+    $("vazio").classList.toggle("hidden", visiveis.length > 0);
+
+    // Cartões de resumo
+    const pre = lista.filter((c) => c.tipo === "pré-paga");
+    $("k-contas").textContent = lista.length;
+    $("k-alerta").textContent = lista.filter((c) => ["SEM_SALDO", "CRITICO", "STATUS_RUIM"].includes(c.situacao)).length;
+    $("k-gasto").textContent = reais(lista.reduce((s, c) => s + c.gasto, 0));
+    $("k-media").textContent = reais(lista.reduce((s, c) => s + c.media, 0));
+    $("k-saldo").textContent = reais(pre.reduce((s, c) => s + (c.saldo || 0), 0));
+
+    $("rodape").textContent = `Período: ${de} a ${ate} · ${visiveis.length} de ${lista.length} contas exibidas`;
   }
 
   async function carregarPainel() {
@@ -101,34 +294,60 @@
         return;
       }
       const dados = snap.data();
-      $("atualizado").textContent = `Última coleta: ${dados.atualizado_em.replace("T", " ")} · ${dados.contas.length} contas`;
-
-      $("resumo").innerHTML = ORDEM
-        .filter((s) => dados.resumo && dados.resumo[s])
-        .map((s) => `<span class="${s}">${ROTULOS[s]}: ${dados.resumo[s]}</span>`)
-        .join("");
-
-      const contas = [...dados.contas].sort(
-        (a, b) => ORDEM.indexOf(a.situacao) - ORDEM.indexOf(b.situacao)
-      );
-      $("corpo").innerHTML = contas.map((c) => `
-        <tr class="${c.situacao}">
-          <td>${escapar(ROTULOS[c.situacao] || c.situacao)}</td>
-          <td>${escapar(c.conta)}</td>
-          <td>${escapar(c.negocio)}</td>
-          <td>${escapar(c.id_conta)}</td>
-          <td>${escapar(c.status_meta)}</td>
-          <td>${escapar(c.tipo)}</td>
-          <td>${escapar(c.saldo_rs)}</td>
-          <td>${escapar(c.limite_rs)}</td>
-          <td>${escapar(c.gasto_7d_rs)}</td>
-          <td>${escapar(c.media_diaria_rs)}</td>
-          <td>${escapar(c.dias_restantes)}</td>
-        </tr>`).join("");
+      contas = dados.contas || [];
+      $("atualizado").textContent = `Última coleta: ${dados.atualizado_em.replace("T", " ")} · ${contas.length} contas`;
+      desenhar();
     } catch (e) {
-      $("atualizado").innerHTML = `<span class="erro">Não consegui ler os dados: ${escapar(e.message)}</span>`;
+      $("atualizado").textContent = "Não consegui ler os dados: " + e.message;
     }
   }
+
+  // Eventos
+  document.querySelectorAll("#periodo button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#periodo button").forEach((x) => x.classList.remove("ativo"));
+    b.classList.add("ativo");
+    if (b.dataset.dias === "personalizado") {
+      $("datas").classList.add("visivel");
+      return;
+    }
+    $("datas").classList.remove("visivel");
+    periodo = { dias: Number(b.dataset.dias), de: null, ate: null };
+    desenhar();
+  }));
+  $("aplicar-datas").addEventListener("click", () => {
+    const de = $("de").value, ate = $("ate").value;
+    if (!de || !ate || de > ate) { alert("Escolha uma data inicial anterior ou igual à final."); return; }
+    periodo = { dias: "personalizado", de, ate };
+    desenhar();
+  });
+  $("chips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sit]");
+    if (b) { filtroSituacao = b.dataset.sit; desenhar(); }
+  });
+  $("busca").addEventListener("input", desenhar);
+  document.querySelectorAll("th").forEach((th, i) => {
+    const campos = ["situacao", "conta", null, null, null, "saldo", "gasto", "media", "dias"];
+    if (!campos[i]) return;
+    th.addEventListener("click", () => {
+      ordenacao = { campo: campos[i], asc: ordenacao.campo === campos[i] ? !ordenacao.asc : true };
+      desenhar();
+    });
+  });
+  $("exportar").addEventListener("click", () => {
+    const lista = calcular();
+    const cab = ["Situação", "Conta", "Negócio", "ID", "Status Meta", "Tipo", "Saldo R$", "Gasto período R$", "Média/dia R$", "Dias restantes"];
+    const linhas = lista.map((c) => [
+      ROTULOS[c.situacao], c.conta, c.negocio, c.id_conta, c.status_meta, c.tipo,
+      c.saldo == null ? "" : c.saldo.toFixed(2).replace(".", ","),
+      c.gasto.toFixed(2).replace(".", ","), c.media.toFixed(2).replace(".", ","),
+      c.dias == null ? "" : c.dias.toFixed(1).replace(".", ",")
+    ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"));
+    const blob = new Blob(["\ufeff" + [cab.join(";")].concat(linhas).join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `contas_meta_${iso(new Date())}.csv`;
+    a.click();
+  });
 
   $("entrar").addEventListener("click", async () => {
     $("erro-login").textContent = "";
@@ -138,18 +357,14 @@
       $("erro-login").textContent = "E-mail ou senha incorretos.";
     }
   });
-
   $("entrar-google").addEventListener("click", async () => {
     $("erro-login").textContent = "";
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
-      if (e.code !== "auth/popup-closed-by-user") {
-        $("erro-login").textContent = "Não consegui entrar com o Google. Tente de novo.";
-      }
+      if (e.code !== "auth/popup-closed-by-user") $("erro-login").textContent = "Não consegui entrar com o Google. Tente de novo.";
     }
   });
-
   $("sair").addEventListener("click", () => signOut(auth));
 
   onAuthStateChanged(auth, (user) => {
