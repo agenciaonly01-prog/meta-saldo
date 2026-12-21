@@ -1,0 +1,26 @@
+name: Coleta Meta
+
+on:
+  schedule:
+    # Todo início de hora (UTC). O GitHub pode atrasar alguns minutos.
+    - cron: "0 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: pip install google-cloud-firestore google-auth
+
+      - name: Rodar coleta
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: python meta_saldo.py
