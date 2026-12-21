@@ -157,7 +157,7 @@
   const ROTULOS = {
     STATUS_RUIM: "Status ruim", SEM_SALDO: "Sem saldo", CRITICO: "Crítico",
     SEM_PAGAMENTO: "Verificar pagamento", ATENCAO: "Atenção", SEM_GASTO_7D: "Sem gasto",
-    POS_PAGO: "Pós-paga", OK: "OK"
+    POS_PAGO: "Pós-paga", OK: "OK", SEM_DADO: "Saldo não informado"
   };
   const ORDEM = ["STATUS_RUIM", "SEM_SALDO", "CRITICO", "SEM_PAGAMENTO", "ATENCAO", "SEM_GASTO_7D", "POS_PAGO", "OK"];
   const CRITICO_DIAS = 3, ATENCAO_DIAS = 7;
@@ -201,6 +201,7 @@
       let situacao;
       if (c.situacao === "STATUS_RUIM") situacao = "STATUS_RUIM";
       else if (!pre) situacao = "POS_PAGO";
+      else if (pre && saldo == null) situacao = "SEM_DADO";
       else if (saldo != null && saldo < 1) situacao = "SEM_SALDO";
       else if (media <= 0) situacao = "SEM_GASTO_7D";
       else if (dias != null && dias < CRITICO_DIAS) situacao = "CRITICO";
@@ -214,13 +215,13 @@
 
   function badge(s) {
     const cor = { STATUS_RUIM: "b-vermelho", SEM_SALDO: "b-vermelho", CRITICO: "b-vermelho",
-      SEM_PAGAMENTO: "b-amarelo", ATENCAO: "b-amarelo", SEM_GASTO_7D: "b-cinza",
+      SEM_PAGAMENTO: "b-amarelo", ATENCAO: "b-amarelo", SEM_DADO: "b-amarelo", SEM_GASTO_7D: "b-cinza",
       POS_PAGO: "b-cinza", OK: "b-verde" }[s] || "b-cinza";
     return `<span class="badge ${cor}">${ROTULOS[s] || s}</span>`;
   }
   function linhaCor(s) {
     if (["STATUS_RUIM", "SEM_SALDO", "CRITICO"].includes(s)) return "linha-vermelha";
-    if (["SEM_PAGAMENTO", "ATENCAO"].includes(s)) return "linha-amarela";
+    if (["SEM_PAGAMENTO", "ATENCAO", "SEM_DADO"].includes(s)) return "linha-amarela";
     if (s === "OK") return "linha-verde";
     return "";
   }
