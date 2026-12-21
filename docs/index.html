@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contas Meta - saldo e status</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f5f7; color: #212529; }
+  header { background: #343a40; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  main { padding: 20px; }
+  .card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+  input { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+  button { padding: 8px 14px; border: 0; border-radius: 6px; background: #0d6efd; color: #fff; cursor: pointer; }
+  button.secondary { background: #6c757d; }
+  .resumo span { display: inline-block; padding: 6px 10px; border-radius: 6px; margin: 4px 6px 4px 0; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
+  th, td { border-bottom: 1px solid #dee2e6; padding: 7px 8px; text-align: left; }
+  th { background: #343a40; color: #fff; position: sticky; top: 0; }
+  .STATUS_RUIM, .SEM_SALDO, .CRITICO { background: #f8d7da; }
+  .SEM_PAGAMENTO, .ATENCAO { background: #fff3cd; }
+  .SEM_GASTO_7D, .POS_PAGO { background: #e2e3e5; }
+  .OK { background: #d1e7dd; }
+  .erro { color: #b02a37; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Contas Meta: saldo e status</strong>
+  <button id="sair" class="secondary hidden">Sair</button>
+</header>
+<main>
+  <div id="login" class="card hidden" style="max-width: 360px;">
+    <h3>Entrar</h3>
+    <input id="email" type="email" placeholder="E-mail" autocomplete="username">
+    <input id="senha" type="password" placeholder="Senha" autocomplete="current-password">
+    <button id="entrar">Entrar</button>
+    <p style="text-align:center; color:#6c757d; margin:10px 0;">ou</p>
+    <button id="entrar-google" class="secondary" style="width:100%;">Entrar com Google</button>
+    <p id="erro-login" class="erro"></p>
+  </div>
+
+  <div id="painel" class="hidden">
+    <div class="card">
+      <div id="atualizado">Carregando...</div>
+      <div class="resumo" id="resumo"></div>
+    </div>
+    <div class="card" style="padding: 0; overflow-x: auto; max-height: 75vh;">
+      <table>
+        <thead>
+          <tr>
+            <th>Situação</th><th>Conta</th><th>Negócio</th><th>ID</th><th>Status Meta</th><th>Tipo</th>
+            <th>Saldo R$</th><th>Limite R$</th><th>Gasto 7d R$</th><th>Média/dia R$</th><th>Dias restantes</th>
+          </tr>
+        </thead>
+        <tbody id="corpo"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  // 1) Preencha com os dados do seu projeto Firebase (Configurações do projeto > Seus apps > Web).
+  const firebaseConfig = {
+    apiKey: "AIzaSyC5dHRz221dqjgM1J74vE9a0ywzP2ndVHs",
+    authDomain: "meta-saldo.firebaseapp.com",
+    projectId: "meta-saldo",
+    appId: "1:854150879916:web:ccfc3ffb33b257b4905d09"
+  };
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const $ = (id) => document.getElementById(id);
+  const ROTULOS = {
+    CRITICO: "Crítico", SEM_SALDO: "Sem saldo", STATUS_RUIM: "Status ruim",
+    SEM_PAGAMENTO: "Sem pagamento", ATENCAO: "Atenção", SEM_GASTO_7D: "Sem gasto 7d",
+    POS_PAGO: "Pós-paga", OK: "OK"
+  };
+  const ORDEM = ["STATUS_RUIM", "SEM_SALDO", "CRITICO", "SEM_PAGAMENTO", "ATENCAO", "SEM_GASTO_7D", "POS_PAGO", "OK"];
+
+  function escapar(texto) {
+    const d = document.createElement("div");
+    d.textContent = texto ?? "";
+    return d.innerHTML;
+  }
+
+  async function carregarPainel() {
+    $("login").classList.add("hidden");
+    $("painel").classList.remove("hidden");
+    $("sair").classList.remove("hidden");
+    try {
+      const snap = await getDoc(doc(db, "contas_meta", "atual"));
+      if (!snap.exists()) {
+        $("atualizado").textContent = "Ainda não há dados. Rode a coleta no GitHub Actions.";
+        return;
+      }
+      const dados = snap.data();
+      $("atualizado").textContent = `Última coleta: ${dados.atualizado_em.replace("T", " ")} · ${dados.contas.length} contas`;
+
+      $("resumo").innerHTML = ORDEM
+        .filter((s) => dados.resumo && dados.resumo[s])
+        .map((s) => `<span class="${s}">${ROTULOS[s]}: ${dados.resumo[s]}</span>`)
+        .join("");
+
+      const contas = [...dados.contas].sort(
+        (a, b) => ORDEM.indexOf(a.situacao) - ORDEM.indexOf(b.situacao)
+      );
+      $("corpo").innerHTML = contas.map((c) => `
+        <tr class="${c.situacao}">
+          <td>${escapar(ROTULOS[c.situacao] || c.situacao)}</td>
+          <td>${escapar(c.conta)}</td>
+          <td>${escapar(c.negocio)}</td>
+          <td>${escapar(c.id_conta)}</td>
+          <td>${escapar(c.status_meta)}</td>
+          <td>${escapar(c.tipo)}</td>
+          <td>${escapar(c.saldo_rs)}</td>
+          <td>${escapar(c.limite_rs)}</td>
+          <td>${escapar(c.gasto_7d_rs)}</td>
+          <td>${escapar(c.media_diaria_rs)}</td>
+          <td>${escapar(c.dias_restantes)}</td>
+        </tr>`).join("");
+    } catch (e) {
+      $("atualizado").innerHTML = `<span class="erro">Não consegui ler os dados: ${escapar(e.message)}</span>`;
+    }
+  }
+
+  $("entrar").addEventListener("click", async () => {
+    $("erro-login").textContent = "";
+    try {
+      await signInWithEmailAndPassword(auth, $("email").value.trim(), $("senha").value);
+    } catch (e) {
+      $("erro-login").textContent = "E-mail ou senha incorretos.";
+    }
+  });
+
+  $("entrar-google").addEventListener("click", async () => {
+    $("erro-login").textContent = "";
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (e) {
+      if (e.code !== "auth/popup-closed-by-user") {
+        $("erro-login").textContent = "Não consegui entrar com o Google. Tente de novo.";
+      }
+    }
+  });
+
+  $("sair").addEventListener("click", () => signOut(auth));
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      carregarPainel();
+    } else {
+      $("painel").classList.add("hidden");
+      $("sair").classList.add("hidden");
+      $("login").classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>
