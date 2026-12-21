@@ -114,6 +114,21 @@ def spend_last_7_days(act_id, token):
     return float(rows[0]["spend"]) if rows else 0.0
 
 
+def spend_by_day(act_id, token, days=90):
+    """Gasto diário (em reais) dos últimos `days` dias, para o painel filtrar por período."""
+    rows = fetch_all(
+        f"{API}/{act_id}/insights",
+        {
+            "fields": "spend",
+            "date_preset": "last_90d" if days == 90 else "last_30d",
+            "time_increment": 1,
+            "limit": 100,
+            "access_token": token,
+        },
+    )
+    return {r["date_start"]: round(float(r.get("spend", 0) or 0), 2) for r in rows}
+
+
 def classify(acc, balance, avg_daily):
     """Devolve (situação, dias_restantes ou None)."""
     status_code = acc.get("account_status")
@@ -174,6 +189,7 @@ def build_rows(token):
             "gasto_7d_r$": f"{spent_7d:.2f}",
             "media_diaria_r$": f"{avg_daily:.2f}",
             "dias_restantes": "" if days is None else f"{days:.1f}",
+            "_diario": spend_by_day(act_id, token),
         })
 
     rows.sort(key=lambda r: (SEVERITY_ORDER.get(r["situacao"], 99), r["conta"].lower()))
@@ -183,8 +199,9 @@ def build_rows(token):
 def write_csv(rows, path):
     if not rows:
         return
+    campos = [k for k in rows[0].keys() if not k.startswith("_")]
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()), delimiter=";")
+        writer = csv.DictWriter(f, fieldnames=campos, delimiter=";", extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -250,6 +267,8 @@ def save_to_firestore(rows):
 
     # Firestore não aceita "$" em nomes de campo; trocamos por "rs".
     contas = [{k.replace("$", "rs"): v for k, v in r.items()} for r in rows]
+    for c in contas:
+        c["gastos_diarios"] = c.pop("_diario", {})
     agora = datetime.now().isoformat(timespec="seconds")
     resumo = {}
     for c in contas:
