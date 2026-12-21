@@ -1,0 +1,5 @@
+.env
+*.json
+relatorio_meta.csv
+relatorio_meta.html
+__pycache__/
